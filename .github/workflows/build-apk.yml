@@ -12,15 +12,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Unzip APK Project
+      - name: Unzip v3 APK Project
         run: |
-          ZIP_FILE=$(ls -t *.zip | head -n 1)
-          echo "Extracting: $ZIP_FILE"
-          unzip -o "$ZIP_FILE"
-
-      - name: Fix Duplicate Classes
-        run: |
-          grep -q "kotlin-bom" app/build.gradle || sed -i "s/^dependencies {/dependencies {\n    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')/" app/build.gradle
+          ls -la *.zip
+          unzip -o NERBEE-User-APK-v3*.zip
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
