@@ -1,4 +1,4 @@
-name: Build NERBEE User APK
+name: Extract ZIP & Build APK
 
 on:
   push:
@@ -8,14 +8,20 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unzip v3 APK Project
+      - name: Extract APK Project ZIP
         run: |
-          ls -la *.zip
-          unzip -o NERBEE-User-APK-v4*.zip
+          ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Extracting $ZIP_FILE ..."
+            unzip -o "$ZIP_FILE" -d .
+          else
+            echo "No ZIP file found, building directly from repo files..."
+          fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -23,19 +29,17 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Accept Android SDK Licenses
-        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
-
-      - name: Setup Gradle 8.10.2
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.10.2'
+          gradle-version: '8.9'
 
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon
 
-      - name: Upload User APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NERBEE-User-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: nerbee-app-apk
+          path: app/build/outputs/apk/debug/*.apk
+          
