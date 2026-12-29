@@ -1,4 +1,4 @@
-name: Extract ZIP & Build APK
+name: Extract & Build NERBEE 3 APKs (User, Partner, Admin)
 
 on:
   push:
@@ -6,40 +6,53 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  extract-and-build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Extract APK Project ZIP
+      - name: Extract ZIP Code Automatically
         run: |
-          ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
-          if [ -n "$ZIP_FILE" ]; then
-            echo "Extracting $ZIP_FILE ..."
-            unzip -o "$ZIP_FILE" -d .
+          mkdir -p build_src
+          if [ -f "nerbee-3-apks-github-builder.zip" ]; then
+            unzip -o "nerbee-3-apks-github-builder.zip" -d build_src
           else
-            echo "No ZIP file found, building directly from repo files..."
+            ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
+            if [ -n "$ZIP_FILE" ]; then
+              unzip -o "$ZIP_FILE" -d build_src
+            else
+              cp -r app build.gradle.kts settings.gradle.kts gradle.properties build_src/
+            fi
           fi
+          ls -la build_src
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
+          distribution: temurin
           java-version: '17'
-          distribution: 'temurin'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Setup Gradle 8.5
+        uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.5'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Build User, Partner & Admin APKs
+        working-directory: ./build_src
+        run: gradle assembleUserDebug assemblePartnerDebug assembleAdminDebug --no-daemon
 
-      - name: Upload APK Artifact
+      - name: Collect & Rename All 3 APKs
+        run: |
+          mkdir -p dist-apks
+          cp build_src/app/build/outputs/apk/user/debug/*.apk dist-apks/NERBEE-User.apk
+          cp build_src/app/build/outputs/apk/partner/debug/*.apk dist-apks/NERBEE-Partner.apk
+          cp build_src/app/build/outputs/apk/admin/debug/*.apk dist-apks/NERBEE-Admin.apk
+          ls -lh dist-apks/
+
+      - name: Upload All 3 APKs
         uses: actions/upload-artifact@v4
         with:
-          name: nerbee-app-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: NERBEE-All-3-APKs
+          path: dist-apks/*.apk
           
